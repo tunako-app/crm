@@ -305,7 +305,10 @@ export function Pipeline({ mode }: { mode: 'board' | 'list' }) {
         !board.data ? (
           <Empty>Chargement du pipeline…</Empty>
         ) : (
-          <div className="cr-board">
+          // The columns scroll sideways: the board takes the keyboard focus so the arrow keys reach what is off screen
+          // (axe: scrollable-region-focusable).
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be focusable
+          <div className="cr-board" role="region" aria-label="Colonnes du pipeline" tabIndex={0}>
             {board.data.columns.map((c) => (
               <section
                 key={c.stage.id}

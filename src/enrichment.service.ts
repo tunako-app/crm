@@ -137,6 +137,12 @@ export class Enrichment {
         },
         c,
       );
+      await this.accounts.announce(
+        c,
+        'updated',
+        { ...a, name: set.name as string, address: set.address as AccountRow['address'] },
+        userId,
+      );
       await c.query('DELETE FROM enrichment_proposals WHERE account_id = $1', [id]);
     });
     return this.accounts.get(userId, id);

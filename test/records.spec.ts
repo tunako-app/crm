@@ -48,6 +48,25 @@ describe('accounts, contacts, rights', () => {
     expect(t.world.shares.some((s) => s.body.teamId === 'sales' && s.body.role === 'editor')).toBe(true);
     expect(await t.fga.check('user:bob', 'viewer', `account:${r.body.id}`)).toBe(true);
     expect(await t.fga.check('user:dan', 'viewer', `account:${r.body.id}`)).toBe(false);
+
+    // The hub's search gets the name, SIREN and city on creation and again when the name changes: nothing about rights.
+    const urn = r.body.urn;
+    const created = (await t.outbox('app.tunako.crm.account.created')).find((e) => e.subject === urn);
+    expect(created?.data).toEqual({
+      accountUrn: urn,
+      name: 'Verdier Menuiseries',
+      ownerId: 'alice',
+      siren: sirenOf(1),
+      city: 'Villeurbanne',
+      refs: [],
+    });
+    expect((await t.patch('alice', `/api/accounts/${r.body.id}`, { name: 'Verdier et Fils' })).status).toBe(
+      200,
+    );
+    const updated = (await t.outbox('app.tunako.crm.account.updated')).find((e) => e.subject === urn);
+    expect(updated?.data).toMatchObject({ name: 'Verdier et Fils', city: 'Villeurbanne' });
+    // The next tests of this file read the account under its first name.
+    await t.patch('alice', `/api/accounts/${r.body.id}`, { name: 'Verdier Menuiseries' });
   });
 
   it('refuses a bad SIREN, a reader, and a stranger', async () => {
@@ -123,6 +142,10 @@ describe('accounts, contacts, rights', () => {
       name: 'Nicolas Verdier',
       organization: 'Garage Lumière',
     });
+    // Mail's CRM address book takes the service account only, never the person's own token.
+    expect(
+      t.fakes.mail.calls.filter((x) => x.path === '/api/contacts' && x.method === 'POST').map((x) => x.auth),
+    ).toEqual(['Bearer service-token']);
     expect(await t.fga.check('user:bob', 'viewer', `contact:${c.body.id}`)).toBe(true);
     expect(await t.fga.check('user:dan', 'viewer', `contact:${c.body.id}`)).toBe(false);
     const dup = await t.post('alice', '/api/contacts', {

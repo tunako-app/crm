@@ -205,6 +205,33 @@ export class Accounts {
     return out;
   }
 
+  /**
+   * Tells the hub what its search needs of an account (name, SIREN, city), in the same transaction as the change.
+   * Who may find it is the hub's question to OpenFGA, so nothing about rights goes in the event.
+   */
+  async announce(
+    c: PoolClient,
+    type: 'created' | 'updated',
+    row: Pick<AccountRow, 'id' | 'name' | 'siren' | 'owner_id' | 'address'>,
+    actor: string,
+  ): Promise<void> {
+    const urn = this.urns.account(row.id);
+    await this.outbox.add(
+      c,
+      `app.tunako.crm.account.${type}`,
+      urn,
+      {
+        accountUrn: urn,
+        name: row.name,
+        ownerId: row.owner_id,
+        siren: row.siren,
+        city: row.address?.city ?? null,
+        refs: [],
+      },
+      actor,
+    );
+  }
+
   /** Inserts an account inside the caller's transaction; what must wait for the commit goes in `after`. */
   async insert(c: PoolClient, userId: string, input: AccountInput, after: After): Promise<AccountRow> {
     const ownerId = input.ownerId ?? userId;
@@ -237,6 +264,7 @@ export class Accounts {
       ],
     );
     const row = rows[0];
+    await this.announce(c, 'created', row, userId);
     after.add(async () => {
       await this.access.write(this.access.tuples('account', row));
       const folder = await this.drive.accountFolder(row.name, row.team_id);
@@ -317,6 +345,7 @@ export class Accounts {
           { from: old.owner_id, to: ownerId, name: old.name },
           c,
         );
+      await this.announce(c, 'updated', rows[0], userId);
       return rows[0];
     });
     await this.retuple(old, row);

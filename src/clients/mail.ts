@@ -26,6 +26,13 @@ export class MailClient {
 
   enabled = () => this.peers.on('mail');
 
+  /**
+   * Mail's CRM address book is written by the CRM's service account only (Mail answers 403 to a person, even the
+   * owner of the contact): the person's own token is the fallback for an install with no service account, where the
+   * mirror then fails and is only logged.
+   */
+  private bookAuth = (auth: string) => this.peers.serviceAuth ?? auth;
+
   /** Mirrors a contact into Mail's CRM address book; `source` makes it idempotent per contact. */
   async upsertContact(
     auth: string,
@@ -40,14 +47,20 @@ export class MailClient {
   ): Promise<string | null> {
     if (!this.enabled()) return null;
     try {
-      const made = await this.peers.call<{ id: string }>('mail', auth, 'POST', '/api/contacts', {
-        name: c.name,
-        emails: c.emails,
-        phones: c.phones,
-        ...(c.jobTitle ? { jobTitle: c.jobTitle } : {}),
-        ...(c.organization ? { organization: c.organization } : {}),
-        source: { app: 'crm', urn: c.urn },
-      });
+      const made = await this.peers.call<{ id: string }>(
+        'mail',
+        this.bookAuth(auth),
+        'POST',
+        '/api/contacts',
+        {
+          name: c.name,
+          emails: c.emails,
+          phones: c.phones,
+          ...(c.jobTitle ? { jobTitle: c.jobTitle } : {}),
+          ...(c.organization ? { organization: c.organization } : {}),
+          source: { app: 'crm', urn: c.urn },
+        },
+      );
       return made.id;
     } catch (err) {
       this.log.warn(`contact not mirrored: ${(err as Error).message}`);
@@ -58,7 +71,12 @@ export class MailClient {
   async removeContact(auth: string, mailContactId: string): Promise<void> {
     if (!this.enabled()) return;
     try {
-      await this.peers.call('mail', auth, 'DELETE', `/api/contacts/${encodeURIComponent(mailContactId)}`);
+      await this.peers.call(
+        'mail',
+        this.bookAuth(auth),
+        'DELETE',
+        `/api/contacts/${encodeURIComponent(mailContactId)}`,
+      );
     } catch (err) {
       this.log.warn(`contact not removed from Mail: ${(err as Error).message}`);
     }
