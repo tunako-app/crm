@@ -8,15 +8,41 @@
 **Client accounts, contacts and the sales pipeline.** Tunako CRM is one of the sixteen apps of [Tunako](https://tunako-app.github.io/landing/), a suite of business apps with one account, one look, and links between the apps instead of copies, made by the team behind [Invoicerr](https://invoicerr.app).
 
 > [!NOTE]
-> Tunako CRM is planned. There is no code to run yet, and nothing here is a promise of a date.
+> Tunako CRM runs against the platform stack and implements the phase 3 contract (`openapi/crm.yaml`). It is not released yet.
 
-## What it will do
+## What works now
 
-- Accounts, contacts and opportunities, with every mail and meeting attached
-- A pipeline by stage, with the follow-ups as tasks
-- Quotes made in Docs, signed in Sign, invoiced in Invoicerr
+- Accounts, contacts, leads and opportunities, with custom fields (no limit), tags, saved views, duplicate warnings and CSV import and export.
+- Several pipelines with configurable stages and probabilities, a Kanban board and a list, close reasons, the weighted forecast, the dashboard and the reports.
+- A follow-up on every opportunity, kept as a Tasks task (and so in the Mail calendar); a timeline that reads mail and meetings through Mail with the caller's rights and never copies them.
+- Rights through OpenFGA (the owning team, then explicit shares), roles per ID group, hand-over of a portfolio, a journal.
+- Invoicerr connector: customer, billing panel, unpaid banner, draft quote from an opportunity, internal validation, signature through Sign, deposit invoice.
+- On-demand lookup in the public company register (never automatic).
+- Events through the outbox (`opportunity.won | lost`, `lifecycle.reported`, `.deleted`), consumers for People, ID, Mail, Tasks, Sign and Drive.
 
-It is meant to replace: Dynamics 365 Sales, HubSpot, Salesforce.
+Not built (V2 in the spec): merging records, account hierarchy, consent per contact, targets, renewals, dormant opportunities as a Home block, imports from other CRMs, erasure and anonymisation, AI summaries. Mentions in notes do not notify through Chat yet.
+
+## Run it locally
+
+The shared stack (PostgreSQL, NATS, OpenFGA) comes from the platform repository, checked out next to this one.
+
+```bash
+npm install --install-links
+npm run build
+npm test                 # needs the stack; throwaway database, stream and OpenFGA store per file
+PORT=5106 node dist/main.js
+```
+
+`npm run dev:web` serves the SPA on Vite with `/api` proxied to :5106.
+
+## Environment
+
+| Variable | Meaning |
+| --- | --- |
+| `DATABASE_URL`, `NATS_URL`, `OPENFGA_URL`, `OIDC_ISSUER`, `TUNAKO_APPS`, `APP_URL_<APP>` | As for every Tunako app (see the platform kit). |
+| `CRM_SECRET_KEY` | Encrypts the Invoicerr and register API keys until Vault exists. Without it a key cannot be saved (422). |
+| `CRM_SERVICE_TOKEN` | Token of a CRM service account: makes Drive folders and runs background work. |
+| `CRM_JOBS=off` | Stops the nightly refresh of the unpaid banner. |
 
 ## How it fits in the suite
 
