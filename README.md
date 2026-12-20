@@ -44,6 +44,12 @@ PORT=5106 node dist/main.js
 | `CRM_SERVICE_TOKEN` | Token of a CRM service account: makes Drive folders and runs background work. |
 | `CRM_JOBS=off` | Stops the nightly refresh of the unpaid banner. |
 
+## Image
+
+Pushing a tag `v*` (for example `git tag v2026.12.1 && git push origin v2026.12.1`) runs `.github/workflows/release.yml`,
+which publishes `ghcr.io/tunako-app/crm:<version>` and `:latest` for `linux/amd64` and `linux/arm64`, with a provenance
+attestation. The image listens on port 5106.
+
 ## How it fits in the suite
 
 - One account for every app, through [Tunako ID](https://github.com/tunako-app/id).
