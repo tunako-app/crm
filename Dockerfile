@@ -1,4 +1,4 @@
-# Tunako Mail. Build context: this repository.
+# Tunako CRM. Build context: this repository.
 # Behind a TLS-intercepting proxy, trust its CA from outside this file (a throwaway build context with the CA
 # copied in): never bake a proxy or a CA into the committed image.
 FROM node:24-alpine AS build
