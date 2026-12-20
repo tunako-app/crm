@@ -1,8 +1,22 @@
 /* Tunako CRM: the look of the mockups, in the Récif tokens of @tunako/ui. */
+/* The frame is the window: the Tunako bar and the app header stay put, only the content scrolls (a phone keeps the
+   document scroll, its tab bar is fixed to the window). `dvh` is the visible height, which `vh` is not on a browser
+   whose toolbar comes and goes. The gutter keeps the content column centred at 1440px while the scrollbar sits at
+   the window's edge. */
 .cr-shell {
+  --cr-gutter: max(32px, calc((100vw - 1376px) / 2));
   min-height: 100%;
   height: auto;
   background: var(--background);
+}
+@media (min-width: 640px) {
+  .cr-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    /* A visually hidden label placed against the document would escape this overflow and scroll it again. */
+    position: relative;
+  }
 }
 .cr-appbar {
   display: flex;
@@ -13,6 +27,9 @@
   border-bottom: 1px solid var(--border);
   min-height: 56px;
   overflow-x: auto;
+  flex: none;
+  /* Tabs and the button wrap onto a second row rather than stick out of a narrow window. */
+  flex-wrap: wrap;
 }
 .cr-appbar__name {
   display: inline-flex;
@@ -58,6 +75,17 @@
   max-width: 1440px;
   margin: 0 auto;
   padding: 24px 32px 64px;
+}
+@media (min-width: 640px) {
+  /* `min-height: 0` lets the flex item shrink below its content, which is what makes it scroll. */
+  .cr-main {
+    flex: 1 1 0;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    overflow: auto;
+    padding: 24px var(--cr-gutter) 64px;
+  }
 }
 .cr-pagehead {
   display: flex;
@@ -288,6 +316,13 @@
 .cr-table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 899px) {
+  /* A table wider than the window scrolls by itself, it does not widen the page. */
+  .cr-table {
+    display: block;
+    overflow-x: auto;
+  }
 }
 .cr-rows {
   list-style: none;
